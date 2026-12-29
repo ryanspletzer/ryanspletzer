@@ -46,3 +46,12 @@ This directory is gitignored and will not be committed.
 - Use semantic line breaks in source (sentences on new lines)
   for clean diffs, per global agent rules
 - Markdown must pass markdownlint-cli2
+
+## Checks
+
+CI runs these on every pull request and push to `main`, along with markdownlint-cli2 and actionlint.
+
+- Workflow audit (config in `.github/zizmor.yml`): `uvx --exclude-newer "3 days" zizmor@1.33.1 .github/`.
+- Spelling (config in `.typos.toml`): `uvx --exclude-newer "3 days" typos@1.53.0`.
+- Secret scan of the git history:
+  `uvx --exclude-newer "3 days" --from betterleaks-cli@2.0.3 betterleaks git . --redact --no-banner`.
