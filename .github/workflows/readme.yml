@@ -27,8 +27,10 @@ jobs:
       contents: write
       # Open, close, and merge the update pull request.
       pull-requests: write
-      # Start CI on the update branch.
+      # Start CI on the update branch and read its result.
       actions: write
+      # Report that result as the CI Summary status the ruleset requires.
+      statuses: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
