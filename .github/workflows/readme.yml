@@ -1,0 +1,55 @@
+name: Build README
+
+# Rebuilds the generated sections of README.md (recent blog posts, projects)
+# and, when they changed, lands the result on main through a pull request.
+# The approach follows
+# https://simonwillison.net/2020/Jul/10/self-updating-profile-readme/,
+# adapted to a default branch that takes no direct pushes.
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-readme
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build and publish
+    runs-on: ubuntu-latest
+    permissions:
+      # Create the update branch and commit to it; merge the pull request.
+      contents: write
+      # Open, close, and merge the update pull request.
+      pull-requests: write
+      # Start CI on the update branch.
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Everything that writes goes through the API with GH_TOKEN, never
+          # git push, so the checkout token is not needed.
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          # Pinned so a new uv release cannot change behaviour unasked.
+          version: "0.14.0"
+          # Nothing to key a cache on: the script has no dependencies.
+          enable-cache: false
+
+      - name: Rebuild the README
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: uv run --script build_readme.py --apply
+
+      - name: Publish through a pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: .github/scripts/publish-readme.sh --apply
