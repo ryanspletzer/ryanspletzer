@@ -4,7 +4,8 @@
 # The protect-main ruleset takes no direct pushes: a change needs a pull
 # request, signed commits, and a green CI Summary. So this script commits the
 # rebuilt README to a new branch through the API (which signs it), opens a
-# pull request, starts CI on the branch, waits for CI Summary, and merges.
+# pull request, starts CI on the branch, waits for that run, reports its result
+# as the CI Summary commit status, and merges.
 #
 # Without --apply it prints what it would do and changes nothing.
 # It ends by printing one outcome:
@@ -15,11 +16,12 @@
 # Anything else exits non-zero and leaves the pull request open to be read.
 #
 # Required environment:
-#   GH_TOKEN           token with contents, pull-requests, and actions write
+#   GH_TOKEN           token with contents, pull-requests, actions, and
+#                      statuses write
 #   GITHUB_REPOSITORY  owner/name
 #   DEFAULT_BRANCH     branch the pull request targets
 # Optional environment:
-#   CI_TIMEOUT_SECONDS how long to wait for CI Summary (default 900)
+#   CI_TIMEOUT_SECONDS how long to wait for the CI run (default 900)
 set -euo pipefail
 
 apply=false
@@ -90,28 +92,47 @@ url="$(gh pr create --head "$branch" --base "$DEFAULT_BRANCH" --title "$message"
 echo "Opened $url"
 
 # A pull request opened with the workflow token does not start workflows,
-# so CI is started on the branch by hand. Its checks land on the same commit.
+# so CI is started on the branch by hand.
 gh workflow run "$ci_workflow" --ref "$branch"
 
+# Wait on the run itself, not on the pull request's checks: GitHub leaves the
+# checks of a workflow_dispatch run out of the pull request. The branch is new,
+# so its only dispatched run is the one just started.
 deadline=$((SECONDS + ci_timeout))
 while true; do
-  # gh exits non-zero while checks are pending or absent; only the JSON matters here.
-  state="$(gh pr checks "$url" --json name,bucket \
-    --jq ".[] | select(.name == \"$required_check\") | .bucket" 2>/dev/null | head -n 1 || true)"
-  case "$state" in
-    pass) break ;;
-    fail | cancel | skipping)
-      echo "$required_check ended as '$state'; leaving $url open." >&2
-      exit 1
-      ;;
-  esac
+  # A failed lookup is retried until the deadline; its error stays in the log.
+  run="$(gh run list --workflow "$ci_workflow" --branch "$branch" --event workflow_dispatch \
+    --limit 1 --json status,conclusion,headSha,url \
+    --jq '.[] | select(.status == "completed") | [.conclusion, .headSha, .url] | @tsv' || true)"
+  [[ -z "$run" ]] || break
   if ((SECONDS >= deadline)); then
-    echo "$required_check did not finish within ${ci_timeout}s; leaving $url open." >&2
+    echo "CI did not finish within ${ci_timeout}s; leaving $url open." >&2
     exit 1
   fi
   sleep 10
 done
+IFS=$'\t' read -r conclusion sha run_url <<<"$run"
 
-# The repo deletes head branches on merge.
-gh pr merge "$url" --merge
-echo "outcome: merged"
+if [[ "$conclusion" != success ]]; then
+  echo "CI ended as '$conclusion' ($run_url); leaving $url open." >&2
+  exit 1
+fi
+
+# For the same reason the run's own CI Summary check does not satisfy the
+# ruleset, but a commit status of that name does. Report the result as one, on
+# the commit CI tested.
+gh api "repos/$GITHUB_REPOSITORY/statuses/$sha" --silent \
+  -f state=success -f context="$required_check" \
+  -f description="CI passed on this commit" -f target_url="$run_url"
+
+# GitHub can take a moment to count the new status, so a refused merge is tried
+# again a few times. The repo deletes head branches on merge.
+for _ in 1 2 3 4 5; do
+  if gh pr merge "$url" --merge; then
+    echo "outcome: merged"
+    exit 0
+  fi
+  sleep 5
+done
+echo "The merge was refused; leaving $url open." >&2
+exit 1

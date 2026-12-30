@@ -24,7 +24,9 @@ Never edit between the markers by hand; the next build overwrites it.
 - The Build README workflow (`.github/workflows/readme.yml`) runs the script every hour.
   When the README changed, `.github/scripts/publish-readme.sh` commits it to a
   `chore/update-readme-<stamp>` branch through the API (so the commit is signed),
-  opens a pull request, starts CI on the branch, and merges once CI Summary passes.
+  opens a pull request, starts CI on the branch, and merges once that run passes.
+  GitHub does not count the checks of a run started this way toward the ruleset,
+  so the script reports the result as a commit status named CI Summary.
 - When that CI fails, the pull request stays open and later runs leave it alone
   until the generated content changes again.
 - GitHub disables a scheduled workflow after 60 days without repo activity;
