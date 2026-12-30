@@ -35,7 +35,6 @@ More on [spletzer.com](https://www.spletzer.com).
 - [vscode-selective-extensions](https://github.com/ryanspletzer/vscode-selective-extensions) - VS Code extension that lets you declare which extensions should be active per workspace
 - [macos-dotfiles](https://github.com/ryanspletzer/macos-dotfiles) - macOS dotfiles
 - [ryanspletzer.github.io](https://github.com/ryanspletzer/ryanspletzer.github.io) - This is my website.
-- [Scripts](https://github.com/ryanspletzer/Scripts) - Scripts
 - [windows-dotfiles](https://github.com/ryanspletzer/windows-dotfiles) - Windows dotfiles
 - [helix-stadium-recipes](https://github.com/ryanspletzer/helix-stadium-recipes) - Hand-dialed tone recipes for the Line 6 Helix Stadium: signal chains, per-block parameters, snapshots, and Powercab setup in Markdown
 - [scim-spec-graph](https://github.com/ryanspletzer/scim-spec-graph) - A graph of the SCIM specs and their references
