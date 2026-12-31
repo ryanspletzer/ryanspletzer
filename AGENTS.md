@@ -73,8 +73,8 @@ This directory is gitignored and will not be committed.
 
 CI runs these on every pull request and push to `main`, along with markdownlint-cli2 and actionlint.
 
-- Python lint and format: `uvx --exclude-newer "3 days" ruff@0.17.6 check .`
-  and `uvx --exclude-newer "3 days" ruff@0.17.6 format --check .`.
+- Python lint and format: `uvx --exclude-newer "3 days" ruff@0.17.8 check .`
+  and `uvx --exclude-newer "3 days" ruff@0.17.8 format --check .`.
 - Python tests: `uv run --no-project --exclude-newer "3 days" --with pytest pytest`.
 - Shell lint: `git ls-files -z '*.sh' '*.bash' | xargs -0 shellcheck`.
 
